@@ -565,9 +565,9 @@ namespace ValveResourceFormat.Serialization.VfxEval
                 }
                 case ExpressionFunction.MatrixAxisToAxis:
                 {
-                    var to = Vector3.Normalize(stack.Pop().AsVector3());
-                    var from = Vector3.Normalize(stack.Pop().AsVector3());
-                    PushMatrix(ref stack, Matrix4x4.Transpose(AxisToAxis(from, to)));
+                    var to = stack.Pop().AsVector3();
+                    var from = stack.Pop().AsVector3();
+                    PushMatrix(ref stack, AxisToAxis(from, to));
                     break;
                 }
                 case ExpressionFunction.MatrixMultiply:
@@ -647,20 +647,24 @@ namespace ValveResourceFormat.Serialization.VfxEval
 
         private static Matrix4x4 AxisToAxis(Vector3 from, Vector3 to)
         {
-            var dot = Vector3.Dot(from, to);
+            var cross = Vector3.Cross(to, from);
+            var length = MathF.Sqrt(cross.Z * cross.Z + cross.Y * cross.Y + cross.X * cross.X);
 
-            if (dot >= 1f)
+            if (!(length > 0f))
             {
                 return Matrix4x4.Identity;
             }
 
-            if (dot <= -1f)
-            {
-                var orthogonal = MathF.Abs(from.X) < 0.99f ? Vector3.UnitX : Vector3.UnitY;
-                return Matrix4x4.CreateFromAxisAngle(Vector3.Normalize(Vector3.Cross(from, orthogonal)), MathF.PI);
-            }
+            var axis = cross * (1f / length);
+            var dot = from.Z * to.Z + from.Y * to.Y + from.X * to.X;
+            var scale = (1f - dot) * axis;
+            var sine = length * axis;
 
-            return Matrix4x4.CreateFromAxisAngle(Vector3.Normalize(Vector3.Cross(from, to)), MathF.Acos(dot));
+            return new Matrix4x4(
+                scale.X * axis.X + dot, scale.X * axis.Y - sine.Z, scale.X * axis.Z + sine.Y, 0f,
+                scale.X * axis.Y + sine.Z, scale.Y * axis.Y + dot, scale.Y * axis.Z - sine.X, 0f,
+                scale.X * axis.Z - sine.Y, scale.Y * axis.Z + sine.X, scale.Z * axis.Z + dot, 0f,
+                0f, 0f, 0f, 1f);
         }
 
         private static Matrix4x4 PopMatrix(ref ValueStack stack)
