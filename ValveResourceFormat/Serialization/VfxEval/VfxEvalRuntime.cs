@@ -492,13 +492,13 @@ namespace ValveResourceFormat.Serialization.VfxEval
                 case ExpressionFunction.SrgbLinearToGamma:
                 {
                     var color = stack.Pop();
-                    stack.Push(new Vector4(ColorSpace.SrgbLinearToGamma(color.AsVector3()), color.W));
+                    stack.Push(new Vector4(ColorSpace.SrgbLinearToGamma(SaturateRgb(color)), color.W));
                     break;
                 }
                 case ExpressionFunction.SrgbGammaToLinear:
                 {
                     var color = stack.Pop();
-                    stack.Push(new Vector4(ColorSpace.SrgbGammaToLinear(color.AsVector3()), color.W));
+                    stack.Push(new Vector4(ColorSpace.SrgbGammaToLinear(SaturateRgb(color)), color.W));
                     break;
                 }
                 case ExpressionFunction.Random:
@@ -644,6 +644,9 @@ namespace ValveResourceFormat.Serialization.VfxEval
 
         private static Vector4 Map(Vector4 v, Func<float, float> function)
             => new(function(v.X), function(v.Y), function(v.Z), function(v.W));
+
+        private static Vector3 SaturateRgb(Vector4 color)
+            => new(MathUtils.Saturate(color.X), MathUtils.Saturate(color.Y), MathUtils.Saturate(color.Z));
 
         private static Matrix4x4 AxisToAxis(Vector3 from, Vector3 to)
         {
